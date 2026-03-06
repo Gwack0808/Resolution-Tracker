@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#6366f1" />
+  <meta name="description" content="Personal Resolution Tracker - Set, monitor, and achieve your goals" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Resolution Tracker</title>
+<style>
+/* ===================== RESET & BASE ===================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #0f172a;
+  color: #f1f5f9;
+  min-height: 100vh;
+  line-height: 1.5;
+}
+button { cursor: pointer; border: none; background: none; font: inherit; color: inherit; }
+input, textarea, select {
+  font: inherit; color: inherit; background: #1e293b;
+  border: 1px solid #334155; border-radius: 8px;
+  padding: 0.625rem 0.875rem; width: 100%;
+  outline: none; transition: border-color 0.2s;
+}
+input:focus, textarea:focus, select:focus { border-color: #6366f1; }
+select option { background: #1e293b; }
+textarea { resize: vertical; min-height: 80px; }
+a { color: #818cf8; text-decoration: none; }
+h1, h2, h3, h4 { line-height: 1.2; }
+
+/* ===================== VARIABLES ===================== */
+:root {
+  --primary: #6366f1;
+  --primary-dark: #4f46e5;
+  --primary-light: #818cf8;
+  --surface: #1e293b;
+  --surface2: #334155;
+  --border: #334155;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --radius: 12px;
+}
+
+/* ===================== UTILITIES ===================== */
+.hidden { display: none !important; }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-2 { gap: 0.5rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+.w-full { width: 100%; }
+.text-sm { font-size: 0.875rem; }
+.text-xs { font-size: 0.75rem; }
+.text-muted { color: var(--muted); }
+.text-center { text-align: center; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+
+/* ===================== BUTTONS ===================== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 0.4rem; padding: 0.625rem 1.25rem; border-radius: 8px;
+  font-size: 0.9rem; font-weight: 600; transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-secondary { background: var(--surface2); color: var(--text); }
+.btn-secondary:hover { background: #475569; }
+.btn-danger { background: #7f1d1d; color: #fca5a5; }
+.btn-danger:hover { background: #991b1b; }
+.btn-ghost { background: transparent; color: var(--muted); }
+.btn-ghost:hover { background: var(--surface2); color: var(--text); }
+.btn-success { background: #064e3b; color: #6ee7b7; }
+.btn-success:hover { background: #065f46; }
+.btn-sm { padding: 0.375rem 0.75rem; font-size: 0.8rem; }
+.btn-icon { padding: 0.5rem; border-radius: 8px; }
+
+/* ===================== TOAST ===================== */
+#toast-container {
+  position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999;
+  display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none;
+}
+.toast {
+  background: var(--surface2); color: var(--text);
+  padding: 0.75rem 1.25rem; border-radius: 10px;
+  font-size: 0.9rem; font-weight: 500;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  animation: slideIn 0.25s ease, fadeOut 0.3s ease 2.7s forwards;
+  pointer-events: auto; border-left: 4px solid var(--primary);
+  max-width: 320px;
+}
+.toast.success { border-color: var(--success); }
+.toast.error { border-color: var(--danger); }
+.toast.warning { border-color: var(--warning); }
+@keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; transform: translateX(30px); } }
+
+/* ===================== AUTH VIEW ===================== */
+#auth-view {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  padding: 1.5rem; background: radial-gradient(ellipse at top, #1e1b4b 0%, #0f172a 60%);
+}
+.auth-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px; padding: 2.5rem 2rem; width: 100%; max-width: 420px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.auth-logo { text-align: center; margin-bottom: 1.75rem; }
+.auth-logo svg { width: 56px; height: 56px; color: var(--primary); }
+.auth-logo h1 { font-size: 1.5rem; font-weight: 700; margin-top: 0.5rem; }
+.auth-logo p { color: var(--muted); font-size: 0.875rem; margin-top: 0.25rem; }
+.auth-tabs { display: flex; background: #0f172a; border-radius: 8px; padding: 3px; margin-bottom: 1.75rem; }
+.auth-tab {
+  flex: 1; text-align: center; padding: 0.5rem; border-radius: 6px;
+  font-size: 0.875rem; font-weight: 600; color: var(--muted); transition: all 0.2s;
+}
+.auth-tab.active { background: var(--surface2); color: var(--text); }
+.auth-form { display: flex; flex-direction: column; gap: 1rem; }
+.form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+.form-group label { font-size: 0.875rem; font-weight: 500; color: var(--muted); }
+.form-error { color: #fca5a5; font-size: 0.8rem; margin-top: 0.25rem; }
+
+/* ===================== APP LAYOUT ===================== */
+#app-view { display: flex; flex-direction: column; min-height: 100vh; }
+
+/* Header */
+.app-header {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 1.5rem; height: 60px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.app-header-logo { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.1rem; }
+.app-header-logo svg { color: var(--primary); }
+.app-header-actions { display: flex; align-items: center; gap: 0.5rem; }
+.user-badge {
+  background: var(--surface2); border-radius: 20px;
+  padding: 0.3rem 0.75rem; font-size: 0.8rem; font-weight: 600;
+  color: var(--primary-light);
+}
+
+/* Main content */
+.app-main { flex: 1; padding: 1.5rem; max-width: 1100px; margin: 0 auto; width: 100%; }
+
+/* ===================== STATS BAR ===================== */
+.stats-bar {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 1rem; margin-bottom: 1.5rem;
+}
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem 1.25rem;
+}
+.stat-card .stat-val { font-size: 1.75rem; font-weight: 800; color: var(--primary-light); }
+.stat-card .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 0.1rem; }
+
+/* Overall progress bar */
+.overall-progress {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+}
+.overall-progress h4 { font-size: 0.875rem; color: var(--muted); margin-bottom: 0.6rem; }
+.progress-bar-wrap { background: var(--surface2); border-radius: 99px; height: 12px; overflow: hidden; }
+.progress-bar-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #6366f1, #8b5cf6, #ec4899);
+  transition: width 0.5s ease;
+}
+.progress-pct { font-size: 0.875rem; color: var(--primary-light); font-weight: 700; margin-top: 0.4rem; }
+
+/* ===================== CONTROLS ===================== */
+.controls-row {
+  display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap;
+}
+.controls-row select { width: auto; min-width: 130px; }
+.suggest-btn {
+  margin-left: auto; background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff; border-radius: 8px; padding: 0.5rem 1rem;
+  font-size: 0.875rem; font-weight: 600; display: flex; align-items: center; gap: 0.4rem;
+}
+.suggest-btn:hover { opacity: 0.9; }
+
+/* ===================== GOAL GRID ===================== */
+.goals-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1rem;
+}
+.goal-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.25rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  position: relative; display: flex; flex-direction: column; gap: 0.75rem;
+}
+.goal-card:hover { border-color: #6366f1; box-shadow: 0 0 0 1px #6366f1; }
+.goal-card.completed { opacity: 0.65; }
+.goal-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+.goal-title-row { display: flex; align-items: center; gap: 0.6rem; flex: 1; }
+.goal-checkbox {
+  width: 20px; height: 20px; border-radius: 6px;
+  border: 2px solid var(--border); background: transparent;
+  flex-shrink: 0; cursor: pointer; appearance: none;
+  transition: all 0.15s; position: relative;
+}
+.goal-checkbox:checked { background: var(--success); border-color: var(--success); }
+.goal-checkbox:checked::after {
+  content: ''; position: absolute; left: 4px; top: 1px;
+  width: 8px; height: 12px; border: 2px solid #fff;
+  border-left: none; border-top: none; transform: rotate(45deg);
+}
+.goal-title { font-weight: 700; font-size: 1rem; flex: 1; }
+.goal-title.done { text-decoration: line-through; color: var(--muted); }
+.goal-actions { display: flex; gap: 0.25rem; }
+.goal-actions button { padding: 0.3rem; border-radius: 6px; color: var(--muted); font-size: 0.9rem; }
+.goal-actions button:hover { background: var(--surface2); color: var(--text); }
+
+/* Badges */
+.badges-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.badge {
+  font-size: 0.7rem; font-weight: 600; padding: 0.2rem 0.55rem;
+  border-radius: 99px; letter-spacing: 0.02em;
+}
+.badge-cat { background: rgba(99,102,241,0.15); color: #a5b4fc; }
+.badge-priority-high { background: rgba(239,68,68,0.15); color: #fca5a5; }
+.badge-priority-medium { background: rgba(245,158,11,0.15); color: #fcd34d; }
+.badge-priority-low { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+.badge-sentiment-positive { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+.badge-sentiment-neutral { background: rgba(148,163,184,0.15); color: #cbd5e1; }
+.badge-sentiment-negative { background: rgba(239,68,68,0.15); color: #fca5a5; }
+
+/* Goal progress */
+.goal-progress-row { display: flex; align-items: center; gap: 0.75rem; }
+.goal-progress-wrap { flex: 1; background: var(--surface2); border-radius: 99px; height: 8px; overflow: hidden; }
+.goal-progress-fill { height: 100%; border-radius: 99px; transition: width 0.3s; }
+.goal-progress-pct { font-size: 0.8rem; font-weight: 700; color: var(--primary-light); min-width: 34px; text-align: right; }
+.goal-progress-input {
+  width: 70px; font-size: 0.8rem; padding: 0.2rem 0.4rem;
+  height: auto; text-align: center;
+}
+
+/* Goal meta */
+.goal-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+.goal-meta-item { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 0.25rem; }
+.goal-meta-item svg { width: 12px; height: 12px; }
+
+/* Goal notes */
+.goal-notes {
+  font-size: 0.82rem; color: var(--muted); background: #0f172a;
+  border-radius: 8px; padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--border);
+}
+
+/* Goal footer */
+.goal-footer { display: flex; gap: 0.5rem; margin-top: auto; }
+.goal-footer .btn { flex: 1; font-size: 0.78rem; padding: 0.4rem 0.5rem; }
+
+/* Timer display */
+.timer-display {
+  background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.3);
+  border-radius: 8px; padding: 0.3rem 0.75rem;
+  font-size: 0.85rem; font-weight: 700; color: var(--primary-light);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Checkin preview */
+.last-checkin {
+  background: #0f172a; border-radius: 8px; padding: 0.5rem 0.75rem;
+  font-size: 0.8rem;
+}
+.last-checkin-header { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 0.25rem; font-size: 0.72rem; }
+.last-checkin-text { color: var(--text); line-height: 1.4; }
+
+/* Empty state */
+.empty-state {
+  text-align: center; padding: 4rem 2rem; color: var(--muted);
+  background: var(--surface); border: 2px dashed var(--border);
+  border-radius: var(--radius); grid-column: 1/-1;
+}
+.empty-state svg { width: 56px; height: 56px; color: var(--border); margin-bottom: 1rem; }
+.empty-state h3 { color: var(--text); margin-bottom: 0.5rem; }
+
+/* ===================== MODALS ===================== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+  z-index: 500; display: flex; align-items: flex-start;
+  justify-content: center; padding: 1.5rem; overflow-y: auto;
+  backdrop-filter: blur(4px);
+}
+.modal {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px; width: 100%; max-width: 540px;
+  box-shadow: 0 25px 80px rgba(0,0,0,0.6); margin: auto;
+  animation: modalIn 0.2s ease;
+}
+@keyframes modalIn { from { transform: scale(0.95) translateY(-10px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+.modal-header {
+  padding: 1.5rem 1.5rem 0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-header h2 { font-size: 1.2rem; font-weight: 700; }
+.modal-close { color: var(--muted); font-size: 1.2rem; padding: 0.25rem 0.5rem; border-radius: 6px; }
+.modal-close:hover { background: var(--surface2); color: var(--text); }
+.modal-body { padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+.modal-footer { padding: 0 1.5rem 1.5rem; display: flex; gap: 0.75rem; justify-content: flex-end; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-hint { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+
+/* Sentiment display in check-in */
+.sentiment-result {
+  background: #0f172a; border-radius: 10px; padding: 1rem 1.25rem;
+  display: flex; align-items: center; gap: 0.75rem;
+}
+.sentiment-emoji { font-size: 2rem; }
+.sentiment-score-bar { flex: 1; }
+.sentiment-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.3rem; }
+.score-bar-wrap { background: var(--surface2); border-radius: 99px; height: 8px; position: relative; overflow: hidden; }
+.score-bar-fill { height: 100%; border-radius: 99px; transition: all 0.4s; }
+.score-bar-positive { background: var(--success); }
+.score-bar-negative { background: var(--danger); }
+.score-bar-neutral { background: var(--muted); }
+
+/* Suggestion modal */
+.suggestion-card {
+  background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.1));
+  border: 1px solid rgba(99,102,241,0.3); border-radius: var(--radius);
+  padding: 1.25rem;
+}
+.suggestion-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.25rem; }
+.suggestion-reason { color: var(--primary-light); font-size: 0.875rem; margin-top: 0.5rem; }
+
+/* ===================== SETTINGS PANEL ===================== */
+.settings-panel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem;
+}
+.settings-panel h3 { font-size: 1rem; font-weight: 700; margin-bottom: 1.25rem; }
+.settings-grid { display: grid; gap: 1.25rem; }
+.setting-item { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.setting-label { font-size: 0.875rem; }
+.setting-label span { display: block; font-size: 0.75rem; color: var(--muted); }
+.setting-item select { width: auto; min-width: 140px; }
+
+/* Toggle switch */
+.toggle { position: relative; display: inline-flex; width: 44px; height: 24px; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0; background: var(--surface2);
+  border-radius: 99px; transition: 0.2s; cursor: pointer;
+}
+.toggle-slider::before {
+  content: ''; position: absolute; height: 18px; width: 18px;
+  left: 3px; bottom: 3px; background: var(--muted);
+  border-radius: 50%; transition: 0.2s;
+}
+.toggle input:checked + .toggle-slider { background: var(--primary); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(20px); background: #fff; }
+
+/* ===================== CATEGORY COLOR MAP ===================== */
+.cat-health { color: #6ee7b7; }
+.cat-career { color: #a5b4fc; }
+.cat-finance { color: #fcd34d; }
+.cat-relationships { color: #f9a8d4; }
+.cat-personal { color: #c4b5fd; }
+.cat-hobbies { color: #67e8f9; }
+.cat-mental { color: #5eead4; }
+.cat-travel { color: #fed7aa; }
+.cat-other { color: #94a3b8; }
+
+/* ===================== PROGRESS COLOR GRADIENT ===================== */
+/* set via JS inline style */
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 640px) {
+  .stats-bar { grid-template-columns: repeat(2, 1fr); }
+  .form-row { grid-template-columns: 1fr; }
+  .modal-overlay { padding: 0; align-items: flex-end; }
+  .modal { border-radius: 20px 20px 0 0; max-width: 100%; }
+  .app-main { padding: 1rem; }
+  .controls-row { gap: 0.5rem; }
+  .suggest-btn { margin-left: 0; }
+}
+@media (max-width: 480px) {
+  .stats-bar { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+  .stat-card { padding: 0.75rem 1rem; }
+  .stat-card .stat-val { font-size: 1.4rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== TOAST ===================== -->
+<div id="toast-container"></div>
+
+<!-- ===================== AUTH VIEW ===================== -->
+<div id="auth-view">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
+      </svg>
+      <h1>Resolution Tracker</h1>
+      <p>Set goals. Build momentum. Achieve more.</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">Create Account</button>
+    </div>
+    <div class="auth-form" id="auth-login-form">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="login-username" placeholder="Your username" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="Your password" autocomplete="current-password" />
+      </div>
+      <div class="form-error hidden" id="login-error"></div>
+      <button class="btn btn-primary w-full" onclick="handleLogin()" style="margin-top:0.25rem;">Sign In</button>
+    </div>
+    <div class="auth-form hidden" id="auth-register-form">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="reg-username" placeholder="Choose a username (min 3 chars)" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="Choose a password (min 6 chars)" autocomplete="new-password" />
+      </div>
+      <div class="form-group">
+        <label>Confirm Password</label>
+        <input type="password" id="reg-confirm" placeholder="Repeat password" autocomplete="new-password" />
+      </div>
+      <div class="form-error hidden" id="register-error"></div>
+      <button class="btn btn-primary w-full" onclick="handleRegister()" style="margin-top:0.25rem;">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== APP VIEW ===================== -->
+<div id="app-view" class="hidden">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="app-header-logo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>
+      </svg>
+      Resolution Tracker
+    </div>
+    <div class="app-header-actions">
+      <span class="user-badge" id="user-badge"></span>
+      <button class="btn btn-ghost btn-icon" onclick="toggleSettings()" title="Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+        </svg>
+      </button>
+      <button class="btn btn-ghost btn-icon" onclick="handleLogout()" title="Sign out">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-main">
+
+    <!-- Settings panel -->
+    <div class="settings-panel hidden" id="settings-panel">
+      <h3>Settings</h3>
+      <div class="settings-grid">
+        <div class="setting-item">
+          <div class="setting-label">Check-in Frequency <span>How often to prompt for goal updates</span></div>
+          <select id="setting-frequency" onchange="saveSetting('checkInFrequency', this.value)">
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">Push Notifications <span>Allow browser notifications for check-ins</span></div>
+          <label class="toggle">
+            <input type="checkbox" id="setting-notifications" onchange="toggleNotifications(this.checked)" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item">
+          <div class="setting-label">Export Data <span>Download all your goals as JSON</span></div>
+          <button class="btn btn-secondary btn-sm" onclick="exportData()">Export JSON</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar" id="stats-bar"></div>
+
+    <!-- Overall progress -->
+    <div class="overall-progress" id="overall-progress-bar"></div>
+
+    <!-- Controls -->
+    <div class="controls-row">
+      <select id="filter-category" onchange="renderGoals()">
+        <option value="">All Categories</option>
+        <option value="Health &amp; Fitness">Health &amp; Fitness</option>
+        <option value="Career &amp; Education">Career &amp; Education</option>
+        <option value="Finance">Finance</option>
+        <option value="Relationships">Relationships</option>
+        <option value="Personal Growth">Personal Growth</option>
+        <option value="Hobbies">Hobbies</option>
+        <option value="Mental Health">Mental Health</option>
+        <option value="Travel">Travel</option>
+        <option value="Other">Other</option>
+      </select>
+      <select id="filter-priority" onchange="renderGoals()">
+        <option value="">All Priorities</option>
+        <option value="high">High Priority</option>
+        <option value="medium">Medium Priority</option>
+        <option value="low">Low Priority</option>
+      </select>
+      <select id="filter-status" onchange="renderGoals()">
+        <option value="">All Goals</option>
+        <option value="active">Active</option>
+        <option value="completed">Completed</option>
+      </select>
+      <button class="suggest-btn" onclick="showSuggestion()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        Suggest Next Task
+      </button>
+      <button class="btn btn-primary btn-sm" onclick="openGoalModal()" id="add-goal-btn">
+        + Add Goal
+      </button>
+    </div>
+
+    <!-- Goals grid -->
+    <div class="goals-grid" id="goals-grid"></div>
+
+  </main>
+</div>
+
+<!-- ===================== GOAL MODAL ===================== -->
+<div class="modal-overlay hidden" id="goal-modal-overlay" onclick="closeGoalModalOnOverlay(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="goal-modal-title">Add Goal</h2>
+      <button class="modal-close" onclick="closeGoalModal()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Goal Title *</label>
+        <input type="text" id="goal-title" placeholder="e.g. Run a 5K, Read 12 books, Save $5000" maxlength="100" />
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="goal-desc" placeholder="What does success look like? Why does this matter?" rows="3"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category</label>
+          <select id="goal-category">
+            <option value="Health &amp; Fitness">Health &amp; Fitness</option>
+            <option value="Career &amp; Education">Career &amp; Education</option>
+            <option value="Finance">Finance</option>
+            <option value="Relationships">Relationships</option>
+            <option value="Personal Growth">Personal Growth</option>
+            <option value="Hobbies">Hobbies</option>
+            <option value="Mental Health">Mental Health</option>
+            <option value="Travel">Travel</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select id="goal-priority">
+            <option value="high">High</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Target Date</label>
+          <input type="date" id="goal-date" />
+        </div>
+        <div class="form-group">
+          <label>Initial Progress (%)</label>
+          <input type="number" id="goal-progress" min="0" max="100" value="0" placeholder="0" />
+          <div class="form-hint">Set your starting progress (0-100)</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="goal-notes" placeholder="Any context, strategies, or reminders for this goal..." rows="2"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Initial Time Logged (minutes)</label>
+        <input type="number" id="goal-time" min="0" value="0" placeholder="0" />
+        <div class="form-hint">If you've already worked on this, log the time</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeGoalModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveGoal()">Save Goal</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== CHECK-IN MODAL ===================== -->
+<div class="modal-overlay hidden" id="checkin-modal-overlay" onclick="closeCheckinModalOnOverlay(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Check-In</h2>
+      <button class="modal-close" onclick="closeCheckinModal()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div id="checkin-goal-info" style="background:#0f172a;border-radius:10px;padding:0.75rem 1rem;"></div>
+      <div class="form-group">
+        <label>How's it going? Share a progress update</label>
+        <textarea id="checkin-text" placeholder="Describe your progress, challenges, wins, or current status..." rows="4" oninput="analyzeLive()"></textarea>
+      </div>
+      <div id="sentiment-display" class="sentiment-result hidden">
+        <div class="sentiment-emoji" id="sentiment-emoji">😐</div>
+        <div class="sentiment-score-bar">
+          <div class="sentiment-label" id="sentiment-label-text">Neutral tone detected</div>
+          <div class="score-bar-wrap">
+            <div class="score-bar-fill" id="sentiment-bar" style="width:50%;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Update Progress (%)</label>
+          <input type="number" id="checkin-progress" min="0" max="100" placeholder="Current progress" />
+        </div>
+        <div class="form-group">
+          <label>Log Time (minutes)</label>
+          <input type="number" id="checkin-time" min="0" placeholder="Time spent" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeCheckinModal()">Skip</button>
+      <button class="btn btn-primary" onclick="submitCheckin()">Save Check-In</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== CHECK-IN HISTORY MODAL ===================== -->
+<div class="modal-overlay hidden" id="history-modal-overlay" onclick="closeHistoryModalOnOverlay(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="history-modal-title">Check-In History</h2>
+      <button class="modal-close" onclick="closeHistoryModal()">&#10005;</button>
+    </div>
+    <div class="modal-body" id="history-modal-body" style="max-height:70vh;overflow-y:auto;"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeHistoryModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== TIME LOG MODAL ===================== -->
+<div class="modal-overlay hidden" id="timelog-modal-overlay" onclick="closeTimelogModalOnOverlay(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Log Time</h2>
+      <button class="modal-close" onclick="closeTimelogModal()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div id="timelog-goal-info" style="background:#0f172a;border-radius:10px;padding:0.75rem 1rem;margin-bottom:0.5rem;"></div>
+      <div class="form-group">
+        <label>Minutes to Log</label>
+        <input type="number" id="timelog-minutes" min="1" placeholder="e.g. 30" />
+      </div>
+      <div style="text-align:center;color:var(--muted);font-size:0.8rem;">- or use the live timer -</div>
+      <div style="text-align:center;">
+        <div class="timer-display" id="timelog-timer-display" style="display:inline-block;font-size:1.5rem;padding:0.5rem 1.5rem;margin-bottom:0.75rem;">00:00</div>
+        <div style="display:flex;gap:0.75rem;justify-content:center;">
+          <button class="btn btn-success btn-sm" id="timelog-start-btn" onclick="timerStart()">Start Timer</button>
+          <button class="btn btn-secondary btn-sm" id="timelog-stop-btn" onclick="timerStop()" disabled>Stop &amp; Log</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeTimelogModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitTimeLog()">Log Time</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SUGGESTION MODAL ===================== -->
+<div class="modal-overlay hidden" id="suggestion-modal-overlay" onclick="closeSuggestionModalOnOverlay(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Suggested Next Task</h2>
+      <button class="modal-close" onclick="closeSuggestionModal()">&#10005;</button>
+    </div>
+    <div class="modal-body" id="suggestion-modal-body"></div>
+    <div class="modal-footer" id="suggestion-modal-footer"></div>
+  </div>
+</div>
+
+<!-- ===================== CHECK-IN PROMPT MODAL ===================== -->
+<div class="modal-overlay hidden" id="prompt-modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Time for a Check-In!</h2>
+      <button class="modal-close" onclick="closePromptModal()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--muted);">It's been a while since you last checked in on your goals. Pick a goal to update:</p>
+      <div id="prompt-goal-list" style="display:flex;flex-direction:column;gap:0.5rem;margin-top:0.5rem;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closePromptModal()">Maybe Later</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const APP = {
+  currentUser: null,
+  goals: [],
+  editingGoalId: null,
+  checkinGoalId: null,
+  timelogGoalId: null,
+  timerInterval: null,
+  timerStart: null,
+  timerElapsed: 0, // seconds
+  settingsOpen: false,
+};
+
+// ============================================================
+// STORAGE
+// ============================================================
+function getUsers() { return JSON.parse(localStorage.getItem('rt_users') || '[]'); }
+function saveUsers(u) { localStorage.setItem('rt_users', JSON.stringify(u)); }
+function getAllGoals() { return JSON.parse(localStorage.getItem('rt_goals') || '[]'); }
+function saveAllGoals(g) { localStorage.setItem('rt_goals', JSON.stringify(g)); }
+function getCurrentUserId() { return localStorage.getItem('rt_current_user'); }
+function setCurrentUserId(id) {
+  if (id) localStorage.setItem('rt_current_user', id);
+  else localStorage.removeItem('rt_current_user');
+}
+function persistGoals() {
+  const all = getAllGoals().filter(g => g.userId !== APP.currentUser.id);
+  saveAllGoals([...all, ...APP.goals]);
+}
+
+// ============================================================
+// AUTH - simple djb2 hash (sufficient for local storage auth)
+// ============================================================
+function simpleHash(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h * 33 ^ s.charCodeAt(i), 1);
+  return (h >>> 0).toString(36);
+}
+
+function handleLogin() {
+  const username = el('login-username').value.trim();
+  const password = el('login-password').value;
+  if (!username || !password) return showAuthError('login-error', 'Please enter username and password.');
+  const users = getUsers();
+  const user = users.find(u => u.username.toLowerCase() === username.toLowerCase());
+  if (!user) return showAuthError('login-error', 'User not found.');
+  if (user.passwordHash !== simpleHash(password)) return showAuthError('login-error', 'Incorrect password.');
+  APP.currentUser = user;
+  setCurrentUserId(user.id);
+  APP.goals = getAllGoals().filter(g => g.userId === user.id);
+  enterApp();
+}
+
+function handleRegister() {
+  const username = el('reg-username').value.trim();
+  const password = el('reg-password').value;
+  const confirm = el('reg-confirm').value;
+  if (!username || !password) return showAuthError('register-error', 'All fields are required.');
+  if (username.length < 3) return showAuthError('register-error', 'Username must be at least 3 characters.');
+  if (password.length < 6) return showAuthError('register-error', 'Password must be at least 6 characters.');
+  if (password !== confirm) return showAuthError('register-error', 'Passwords do not match.');
+  const users = getUsers();
+  if (users.find(u => u.username.toLowerCase() === username.toLowerCase()))
+    return showAuthError('register-error', 'Username already taken.');
+  const user = {
+    id: 'u_' + Date.now(),
+    username,
+    passwordHash: simpleHash(password),
+    createdAt: new Date().toISOString(),
+    settings: { checkInFrequency: 'weekly', notificationsEnabled: false },
+  };
+  users.push(user);
+  saveUsers(users);
+  APP.currentUser = user;
+  setCurrentUserId(user.id);
+  APP.goals = [];
+  enterApp();
+}
+
+function handleLogout() {
+  stopTimer();
+  APP.currentUser = null;
+  APP.goals = [];
+  setCurrentUserId(null);
+  el('app-view').classList.add('hidden');
+  el('auth-view').classList.remove('hidden');
+  el('login-username').value = '';
+  el('login-password').value = '';
+  hideAuthError('login-error');
+  toast('Signed out.');
+}
+
+function checkAutoLogin() {
+  const uid = getCurrentUserId();
+  if (!uid) return false;
+  const user = getUsers().find(u => u.id === uid);
+  if (!user) return false;
+  APP.currentUser = user;
+  APP.goals = getAllGoals().filter(g => g.userId === user.id);
+  return true;
+}
+
+function showAuthError(id, msg) {
+  const el2 = el(id);
+  el2.textContent = msg;
+  el2.classList.remove('hidden');
+}
+function hideAuthError(id) { el(id).classList.add('hidden'); }
+
+function switchAuthTab(tab) {
+  el('tab-login').classList.toggle('active', tab === 'login');
+  el('tab-register').classList.toggle('active', tab === 'register');
+  el('auth-login-form').classList.toggle('hidden', tab !== 'login');
+  el('auth-register-form').classList.toggle('hidden', tab !== 'register');
+  hideAuthError('login-error');
+  hideAuthError('register-error');
+}
+
+// ============================================================
+// ENTER APP
+// ============================================================
+function enterApp() {
+  el('auth-view').classList.add('hidden');
+  el('app-view').classList.remove('hidden');
+  el('user-badge').textContent = APP.currentUser.username;
+  applySettings();
+  renderAll();
+  scheduleCheckInPrompt();
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function toggleSettings() {
+  APP.settingsOpen = !APP.settingsOpen;
+  el('settings-panel').classList.toggle('hidden', !APP.settingsOpen);
+}
+
+function applySettings() {
+  const s = APP.currentUser.settings || {};
+  el('setting-frequency').value = s.checkInFrequency || 'weekly';
+  el('setting-notifications').checked = s.notificationsEnabled || false;
+}
+
+function saveSetting(key, value) {
+  if (!APP.currentUser.settings) APP.currentUser.settings = {};
+  APP.currentUser.settings[key] = value;
+  const users = getUsers();
+  const idx = users.findIndex(u => u.id === APP.currentUser.id);
+  if (idx !== -1) { users[idx].settings = APP.currentUser.settings; saveUsers(users); }
+  toast('Setting saved.');
+}
+
+async function toggleNotifications(checked) {
+  if (checked) {
+    if (!('Notification' in window)) { toast('Notifications not supported in this browser.', 'warning'); return; }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      el('setting-notifications').checked = false;
+      toast('Notification permission denied.', 'warning');
+      return;
+    }
+    toast('Notifications enabled!', 'success');
+  }
+  saveSetting('notificationsEnabled', checked);
+}
+
+function exportData() {
+  const data = { user: APP.currentUser.username, exportedAt: new Date().toISOString(), goals: APP.goals };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'resolution-tracker-export.json'; a.click();
+  URL.revokeObjectURL(url);
+  toast('Data exported!', 'success');
+}
+
+// ============================================================
+// GOALS CRUD
+// ============================================================
+function openGoalModal(goalId) {
+  APP.editingGoalId = goalId || null;
+  el('goal-modal-title').textContent = goalId ? 'Edit Goal' : 'Add Goal';
+  if (goalId) {
+    const g = APP.goals.find(x => x.id === goalId);
+    if (!g) return;
+    el('goal-title').value = g.title;
+    el('goal-desc').value = g.description || '';
+    el('goal-category').value = g.category || 'Other';
+    el('goal-priority').value = g.priority || 'medium';
+    el('goal-date').value = g.targetDate || '';
+    el('goal-progress').value = g.progress || 0;
+    el('goal-notes').value = g.notes || '';
+    el('goal-time').value = g.timeTracked || 0;
+  } else {
+    el('goal-title').value = '';
+    el('goal-desc').value = '';
+    el('goal-category').value = 'Health & Fitness';
+    el('goal-priority').value = 'medium';
+    el('goal-date').value = '';
+    el('goal-progress').value = 0;
+    el('goal-notes').value = '';
+    el('goal-time').value = 0;
+  }
+  el('goal-modal-overlay').classList.remove('hidden');
+  setTimeout(() => el('goal-title').focus(), 100);
+}
+
+function closeGoalModal() { el('goal-modal-overlay').classList.add('hidden'); }
+function closeGoalModalOnOverlay(e) { if (e.target === el('goal-modal-overlay')) closeGoalModal(); }
+
+function saveGoal() {
+  const title = el('goal-title').value.trim();
+  if (!title) { toast('Goal title is required.', 'error'); return; }
+  const limit = 10;
+  if (!APP.editingGoalId && APP.goals.filter(g => !g.completed).length >= limit) {
+    toast(`You can have up to ${limit} active goals. Complete one first!`, 'warning');
+    return;
+  }
+  const data = {
+    title,
+    description: el('goal-desc').value.trim(),
+    category: el('goal-category').value,
+    priority: el('goal-priority').value,
+    targetDate: el('goal-date').value || null,
+    progress: Math.max(0, Math.min(100, parseInt(el('goal-progress').value) || 0)),
+    notes: el('goal-notes').value.trim(),
+    timeTracked: Math.max(0, parseInt(el('goal-time').value) || 0),
+  };
+  if (APP.editingGoalId) {
+    updateGoal(APP.editingGoalId, data);
+    toast('Goal updated!', 'success');
+  } else {
+    const g = {
+      id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      userId: APP.currentUser.id,
+      completed: false,
+      completedAt: null,
+      checkIns: [],
+      createdAt: new Date().toISOString(),
+      ...data,
+    };
+    APP.goals.push(g);
+    persistGoals();
+    toast('Goal added!', 'success');
+  }
+  closeGoalModal();
+  renderAll();
+}
+
+function updateGoal(id, updates) {
+  const idx = APP.goals.findIndex(g => g.id === id);
+  if (idx === -1) return;
+  APP.goals[idx] = { ...APP.goals[idx], ...updates };
+  persistGoals();
+}
+
+function deleteGoal(id) {
+  if (!confirm('Delete this goal and all its check-ins?')) return;
+  APP.goals = APP.goals.filter(g => g.id !== id);
+  persistGoals();
+  renderAll();
+  toast('Goal deleted.');
+}
+
+function toggleComplete(id) {
+  const g = APP.goals.find(x => x.id === id);
+  if (!g) return;
+  g.completed = !g.completed;
+  g.completedAt = g.completed ? new Date().toISOString() : null;
+  if (g.completed) g.progress = 100;
+  persistGoals();
+  renderAll();
+  if (g.completed) toast('Goal completed! Great work!', 'success');
+}
+
+function updateProgress(id, value) {
+  const progress = Math.max(0, Math.min(100, parseInt(value) || 0));
+  updateGoal(id, { progress });
+  if (progress === 100) {
+    const g = APP.goals.find(x => x.id === id);
+    if (g && !g.completed) {
+      g.completed = true;
+      g.completedAt = new Date().toISOString();
+      persistGoals();
+    }
+  }
+  renderAll();
+}
+
+// ============================================================
+// CHECK-INS
+// ============================================================
+function openCheckinModal(goalId) {
+  APP.checkinGoalId = goalId;
+  const g = APP.goals.find(x => x.id === goalId);
+  if (!g) return;
+  el('checkin-text').value = '';
+  el('checkin-progress').value = g.progress || '';
+  el('checkin-time').value = '';
+  el('sentiment-display').classList.add('hidden');
+  el('checkin-goal-info').innerHTML = `
+    <div style="font-weight:700;">${escHtml(g.title)}</div>
+    <div style="color:var(--muted);font-size:0.8rem;margin-top:0.2rem;">${escHtml(g.category)} &bull; ${capFirst(g.priority)} Priority &bull; ${g.progress || 0}% complete</div>
+  `;
+  el('checkin-modal-overlay').classList.remove('hidden');
+  setTimeout(() => el('checkin-text').focus(), 100);
+}
+
+function closeCheckinModal() { el('checkin-modal-overlay').classList.add('hidden'); }
+function closeCheckinModalOnOverlay(e) { if (e.target === el('checkin-modal-overlay')) closeCheckinModal(); }
+
+function analyzeLive() {
+  const text = el('checkin-text').value;
+  if (text.trim().length < 5) { el('sentiment-display').classList.add('hidden'); return; }
+  const result = analyzeSentiment(text);
+  el('sentiment-display').classList.remove('hidden');
+  el('sentiment-emoji').textContent = result.emoji;
+  el('sentiment-label-text').textContent = `${capFirst(result.label)} tone detected`;
+  const bar = el('sentiment-bar');
+  const pct = Math.round(((result.score + 1) / 2) * 100);
+  bar.style.width = pct + '%';
+  bar.className = 'score-bar-fill score-bar-' + result.label;
+}
+
+function submitCheckin() {
+  const text = el('checkin-text').value.trim();
+  if (!text) { toast('Please write a progress update.', 'error'); return; }
+  const g = APP.goals.find(x => x.id === APP.checkinGoalId);
+  if (!g) return;
+  const sentiment = analyzeSentiment(text);
+  const checkIn = {
+    id: 'ci_' + Date.now(),
+    date: new Date().toISOString(),
+    text,
+    sentiment: sentiment.label,
+    score: sentiment.score,
+    emoji: sentiment.emoji,
+  };
+  if (!g.checkIns) g.checkIns = [];
+  g.checkIns.unshift(checkIn);
+  const progress = el('checkin-progress').value;
+  if (progress !== '') g.progress = Math.max(0, Math.min(100, parseInt(progress) || 0));
+  const time = parseInt(el('checkin-time').value) || 0;
+  if (time > 0) g.timeTracked = (g.timeTracked || 0) + time;
+  if (g.progress === 100 && !g.completed) {
+    g.completed = true; g.completedAt = new Date().toISOString();
+  }
+  persistGoals();
+  markPromptShown();
+  closeCheckinModal();
+  renderAll();
+  toast(`Check-in saved! Sentiment: ${sentiment.emoji} ${capFirst(sentiment.label)}`, 'success');
+}
+
+// ============================================================
+// CHECK-IN HISTORY
+// ============================================================
+function openHistoryModal(goalId) {
+  const g = APP.goals.find(x => x.id === goalId);
+  if (!g) return;
+  el('history-modal-title').textContent = `Check-Ins: ${g.title}`;
+  const cis = g.checkIns || [];
+  if (cis.length === 0) {
+    el('history-modal-body').innerHTML = '<p style="color:var(--muted);text-align:center;padding:1rem;">No check-ins yet.</p>';
+  } else {
+    el('history-modal-body').innerHTML = cis.map(ci => `
+      <div style="background:#0f172a;border-radius:10px;padding:0.875rem 1rem;margin-bottom:0.75rem;border-left:3px solid ${sentimentColor(ci.sentiment)};">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+          <span style="font-size:0.75rem;color:var(--muted);">${formatDate(ci.date)}</span>
+          <span class="badge badge-sentiment-${ci.sentiment}">${ci.emoji || ''} ${capFirst(ci.sentiment)}</span>
+        </div>
+        <div style="font-size:0.875rem;line-height:1.5;">${escHtml(ci.text)}</div>
+      </div>
+    `).join('');
+  }
+  el('history-modal-overlay').classList.remove('hidden');
+}
+
+function closeHistoryModal() { el('history-modal-overlay').classList.add('hidden'); }
+function closeHistoryModalOnOverlay(e) { if (e.target === el('history-modal-overlay')) closeHistoryModal(); }
+
+// ============================================================
+// TIME TRACKING
+// ============================================================
+function openTimelogModal(goalId) {
+  APP.timelogGoalId = goalId;
+  const g = APP.goals.find(x => x.id === goalId);
+  if (!g) return;
+  el('timelog-minutes').value = '';
+  el('timelog-timer-display').textContent = '00:00';
+  el('timelog-start-btn').disabled = false;
+  el('timelog-stop-btn').disabled = true;
+  el('timelog-goal-info').innerHTML = `
+    <div style="font-weight:700;">${escHtml(g.title)}</div>
+    <div style="color:var(--muted);font-size:0.8rem;margin-top:0.2rem;">Total logged: ${formatMinutes(g.timeTracked || 0)}</div>
+  `;
+  el('timelog-modal-overlay').classList.remove('hidden');
+}
+
+function closeTimelogModal() {
+  stopTimer();
+  el('timelog-modal-overlay').classList.add('hidden');
+}
+function closeTimelogModalOnOverlay(e) { if (e.target === el('timelog-modal-overlay')) closeTimelogModal(); }
+
+function timerStart() {
+  if (APP.timerInterval) return;
+  APP.timerStart = Date.now();
+  APP.timerElapsed = 0;
+  el('timelog-start-btn').disabled = true;
+  el('timelog-stop-btn').disabled = false;
+  APP.timerInterval = setInterval(() => {
+    APP.timerElapsed = Math.floor((Date.now() - APP.timerStart) / 1000);
+    el('timelog-timer-display').textContent = formatTime(APP.timerElapsed);
+  }, 1000);
+}
+
+function timerStop() {
+  if (!APP.timerInterval) return;
+  clearInterval(APP.timerInterval);
+  APP.timerInterval = null;
+  const minutes = Math.ceil(APP.timerElapsed / 60);
+  el('timelog-minutes').value = minutes;
+  el('timelog-start-btn').disabled = false;
+  el('timelog-stop-btn').disabled = true;
+  toast(`Timer stopped: ${minutes} minute${minutes !== 1 ? 's' : ''} ready to log.`);
+}
+
+function stopTimer() {
+  if (APP.timerInterval) { clearInterval(APP.timerInterval); APP.timerInterval = null; }
+  APP.timerElapsed = 0; APP.timerStart = null;
+}
+
+function submitTimeLog() {
+  const minutes = parseInt(el('timelog-minutes').value) || 0;
+  if (minutes <= 0) { toast('Enter minutes to log.', 'error'); return; }
+  const g = APP.goals.find(x => x.id === APP.timelogGoalId);
+  if (!g) return;
+  g.timeTracked = (g.timeTracked || 0) + minutes;
+  persistGoals();
+  closeTimelogModal();
+  renderAll();
+  toast(`Logged ${formatMinutes(minutes)} to "${g.title}"`, 'success');
+}
+
+// ============================================================
+// SENTIMENT ANALYSIS
+// ============================================================
+const POSITIVE = new Set(['accomplished','achievement','amazing','awesome','better','breakthrough',
+  'completed','confident','crushed','determined','disciplined','done','energized','excellent',
+  'excited','fantastic','finished','focused','forward','gaining','good','great','growing',
+  'happy','improved','improving','inspired','learning','love','motivated','nailed','on track',
+  'optimistic','perfect','persisting','positive','productive','progress','proud','pushing',
+  'reaching','satisfied','steady','strong','success','successful','thriving','winning','wonderful']);
+
+const NEGATIVE = new Set(['anxious','avoid','avoiding','behind','burnout','burned','confused',
+  'defeated','delay','delayed','depressed','difficult','disappointed','discouraging','distracted',
+  'drained','exhausted','failed','failing','falling','frustrated','giving up','hard','hopeless',
+  'lazy','lost','missed','neglected','off track','overwhelming','postponed','procrastinating',
+  'quit','regret','sad','scared','setback','skipped','slipping','struggling','stuck','tired',
+  'unable','unhappy','unmotivated','wasted','worried']);
+
+function analyzeSentiment(text) {
+  const words = text.toLowerCase().replace(/[^\w\s]/g, ' ').split(/\s+/).filter(Boolean);
+  let pos = 0, neg = 0;
+  words.forEach(w => { if (POSITIVE.has(w)) pos++; if (NEGATIVE.has(w)) neg++; });
+  const total = Math.max(words.length, 1);
+  const score = Math.max(-1, Math.min(1, (pos - neg) / Math.sqrt(total)));
+  let label, emoji;
+  if (score > 0.12) { label = 'positive'; emoji = '😊'; }
+  else if (score < -0.12) { label = 'negative'; emoji = '😟'; }
+  else { label = 'neutral'; emoji = '😐'; }
+  return { score, label, emoji };
+}
+
+// ============================================================
+// SUGGEST NEXT TASK
+// ============================================================
+function suggestNextTask() {
+  const incomplete = APP.goals.filter(g => !g.completed);
+  if (!incomplete.length) return null;
+  const now = Date.now();
+  const scored = incomplete.map(g => {
+    let score = 0;
+    score += g.priority === 'high' ? 30 : g.priority === 'medium' ? 20 : 10;
+    if (!g.checkIns || g.checkIns.length === 0) {
+      score += 25;
+    } else {
+      const daysSince = (now - new Date(g.checkIns[0].date).getTime()) / 86400000;
+      score += Math.min(daysSince * 3, 25);
+      if (g.checkIns[0].sentiment === 'negative') score += 15;
+    }
+    if (g.targetDate) {
+      const daysLeft = (new Date(g.targetDate).getTime() - now) / 86400000;
+      if (daysLeft < 0) score += 30;
+      else if (daysLeft < 7) score += 20;
+      else if (daysLeft < 30) score += 10;
+    }
+    score -= (g.progress || 0) * 0.1;
+    return { goal: g, score };
+  });
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored[0].goal;
+  let reason;
+  if (!top.checkIns || top.checkIns.length === 0) reason = "You haven't logged any check-ins for this goal yet.";
+  else if (top.checkIns[0]?.sentiment === 'negative') reason = "Your last check-in showed struggle — time to refocus.";
+  else if (top.priority === 'high') reason = "This is one of your highest priority goals.";
+  else {
+    const days = Math.floor((now - new Date(top.checkIns[0].date).getTime()) / 86400000);
+    reason = `You haven't checked in for ${days} day${days !== 1 ? 's' : ''}.`;
+  }
+  if (top.targetDate) {
+    const daysLeft = Math.floor((new Date(top.targetDate).getTime() - now) / 86400000);
+    if (daysLeft < 0) reason += ` This goal is ${Math.abs(daysLeft)} days overdue!`;
+    else if (daysLeft < 7) reason += ` Deadline is in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}!`;
+  }
+  return { goal: top, reason, all: scored };
+}
+
+function showSuggestion() {
+  const result = suggestNextTask();
+  if (!result) {
+    toast('All goals completed! Amazing!', 'success');
+    return;
+  }
+  const { goal, reason, all } = result;
+  const runnerUp = all.length > 1 ? all[1].goal : null;
+  el('suggestion-modal-body').innerHTML = `
+    <p style="color:var(--muted);font-size:0.875rem;margin-bottom:1rem;">Based on priority, last activity, deadlines, and sentiment analysis:</p>
+    <div class="suggestion-card">
+      <div style="display:flex;gap:0.5rem;margin-bottom:0.5rem;flex-wrap:wrap;">
+        <span class="badge badge-cat">${escHtml(goal.category)}</span>
+        <span class="badge badge-priority-${goal.priority}">${capFirst(goal.priority)} Priority</span>
+        <span style="font-size:0.75rem;color:var(--muted);align-self:center;">${goal.progress || 0}% complete</span>
+      </div>
+      <h3>${escHtml(goal.title)}</h3>
+      ${goal.description ? `<p style="font-size:0.875rem;color:var(--muted);margin-top:0.4rem;">${escHtml(goal.description)}</p>` : ''}
+      <p class="suggestion-reason">${escHtml(reason)}</p>
+    </div>
+    ${runnerUp ? `<p style="font-size:0.8rem;color:var(--muted);margin-top:1rem;text-align:center;">Runner-up: <strong style="color:var(--text);">${escHtml(runnerUp.title)}</strong></p>` : ''}
+  `;
+  el('suggestion-modal-footer').innerHTML = `
+    <button class="btn btn-secondary" onclick="closeSuggestionModal()">Dismiss</button>
+    <button class="btn btn-primary" onclick="closeSuggestionModal();openCheckinModal('${goal.id}')">Check In Now</button>
+  `;
+  el('suggestion-modal-overlay').classList.remove('hidden');
+}
+
+function closeSuggestionModal() { el('suggestion-modal-overlay').classList.add('hidden'); }
+function closeSuggestionModalOnOverlay(e) { if (e.target === el('suggestion-modal-overlay')) closeSuggestionModal(); }
+
+// ============================================================
+// CHECK-IN PROMPT (automated)
+// ============================================================
+function scheduleCheckInPrompt() {
+  if (shouldPromptCheckin()) {
+    setTimeout(showCheckinPrompt, 2000);
+  }
+}
+
+function shouldPromptCheckin() {
+  const freq = APP.currentUser?.settings?.checkInFrequency || 'weekly';
+  const key = 'rt_last_prompt_' + APP.currentUser?.id;
+  const last = localStorage.getItem(key);
+  if (!last) return APP.goals.some(g => !g.completed);
+  const diffH = (Date.now() - new Date(last).getTime()) / 3600000;
+  if (freq === 'daily') return diffH >= 20;
+  if (freq === 'weekly') return diffH >= 160;
+  if (freq === 'monthly') return diffH >= 700;
+  return false;
+}
+
+function markPromptShown() {
+  localStorage.setItem('rt_last_prompt_' + APP.currentUser?.id, new Date().toISOString());
+}
+
+function showCheckinPrompt() {
+  const active = APP.goals.filter(g => !g.completed);
+  if (!active.length) return;
+  const list = el('prompt-goal-list');
+  list.innerHTML = active.slice(0, 5).map(g => `
+    <button class="btn btn-secondary" style="justify-content:flex-start;text-align:left;" onclick="closePromptModal();openCheckinModal('${g.id}')">
+      <span class="badge badge-priority-${g.priority}" style="flex-shrink:0;">${capFirst(g.priority)}</span>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(g.title)}</span>
+      <span style="font-size:0.75rem;color:var(--muted);flex-shrink:0;">${g.progress || 0}%</span>
+    </button>
+  `).join('');
+  el('prompt-modal-overlay').classList.remove('hidden');
+  markPromptShown();
+  if (APP.currentUser?.settings?.notificationsEnabled && Notification.permission === 'granted') {
+    new Notification('Resolution Tracker Check-In', {
+      body: "It's time to check in on your goals!",
+      icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="32" fill="%236366f1"/></svg>'
+    });
+  }
+}
+
+function closePromptModal() { el('prompt-modal-overlay').classList.add('hidden'); }
+
+// ============================================================
+// RENDER
+// ============================================================
+function renderAll() {
+  renderStats();
+  renderOverallProgress();
+  renderGoals();
+}
+
+function renderStats() {
+  const total = APP.goals.length;
+  const completed = APP.goals.filter(g => g.completed).length;
+  const active = total - completed;
+  const highPri = APP.goals.filter(g => !g.completed && g.priority === 'high').length;
+  el('stats-bar').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${total}</div><div class="stat-label">Total Goals</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:#6ee7b7;">${completed}</div><div class="stat-label">Completed</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:#a5b4fc;">${active}</div><div class="stat-label">Active</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:#fca5a5;">${highPri}</div><div class="stat-label">High Priority</div></div>
+  `;
+}
+
+function renderOverallProgress() {
+  const goals = APP.goals;
+  if (!goals.length) {
+    el('overall-progress-bar').innerHTML = `<h4>Overall Progress</h4><div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:0%"></div></div><div class="progress-pct">0% &mdash; Add your first goal!</div>`;
+    return;
+  }
+  const avg = Math.round(goals.reduce((s, g) => s + (g.completed ? 100 : (g.progress || 0)), 0) / goals.length);
+  el('overall-progress-bar').innerHTML = `
+    <h4>Overall Progress &mdash; ${APP.goals.length} Goal${APP.goals.length !== 1 ? 's' : ''}</h4>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${avg}%"></div></div>
+    <div class="progress-pct">${avg}% average completion</div>
+  `;
+}
+
+function renderGoals() {
+  const catFilter = el('filter-category').value;
+  const priFilter = el('filter-priority').value;
+  const statusFilter = el('filter-status').value;
+
+  let goals = APP.goals.filter(g => {
+    if (catFilter && g.category !== catFilter) return false;
+    if (priFilter && g.priority !== priFilter) return false;
+    if (statusFilter === 'active' && g.completed) return false;
+    if (statusFilter === 'completed' && !g.completed) return false;
+    return true;
+  });
+
+  // Sort: high priority first, then by progress ascending (least done first)
+  goals.sort((a, b) => {
+    if (a.completed !== b.completed) return a.completed ? 1 : -1;
+    const pMap = { high: 0, medium: 1, low: 2 };
+    if (pMap[a.priority] !== pMap[b.priority]) return pMap[a.priority] - pMap[b.priority];
+    return (a.progress || 0) - (b.progress || 0);
+  });
+
+  const grid = el('goals-grid');
+  if (goals.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        <h3>No goals yet</h3>
+        <p>Add your first resolution to get started!</p>
+        <button class="btn btn-primary" style="margin-top:1rem;" onclick="openGoalModal()">+ Add Goal</button>
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = goals.map(g => goalCardHTML(g)).join('');
+}
+
+function goalCardHTML(g) {
+  const lastCI = g.checkIns && g.checkIns.length > 0 ? g.checkIns[0] : null;
+  const progress = g.completed ? 100 : (g.progress || 0);
+  const progColor = progress >= 75 ? '#10b981' : progress >= 40 ? '#6366f1' : '#f59e0b';
+  const targetDisplay = g.targetDate ? `<span class="goal-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>${formatDate(g.targetDate)}</span>` : '';
+  const timeDisplay = g.timeTracked ? `<span class="goal-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>${formatMinutes(g.timeTracked)}</span>` : '';
+  const overdue = g.targetDate && !g.completed && new Date(g.targetDate) < new Date() ? `<span class="badge" style="background:rgba(239,68,68,0.15);color:#fca5a5;">Overdue</span>` : '';
+
+  return `
+  <div class="goal-card ${g.completed ? 'completed' : ''}" data-id="${g.id}">
+    <div class="goal-card-top">
+      <div class="goal-title-row">
+        <input type="checkbox" class="goal-checkbox" ${g.completed ? 'checked' : ''} onchange="toggleComplete('${g.id}')" title="Mark complete" />
+        <span class="goal-title ${g.completed ? 'done' : ''}">${escHtml(g.title)}</span>
+      </div>
+      <div class="goal-actions">
+        <button onclick="openGoalModal('${g.id}')" title="Edit">&#9998;</button>
+        <button onclick="deleteGoal('${g.id}')" title="Delete" style="color:#fca5a5;">&#128465;</button>
+      </div>
+    </div>
+    <div class="badges-row">
+      <span class="badge badge-cat">${escHtml(g.category)}</span>
+      <span class="badge badge-priority-${g.priority}">${capFirst(g.priority)}</span>
+      ${overdue}
+      ${lastCI ? `<span class="badge badge-sentiment-${lastCI.sentiment}">${lastCI.emoji || ''} ${capFirst(lastCI.sentiment)}</span>` : ''}
+    </div>
+    <div class="goal-progress-row">
+      <div class="goal-progress-wrap">
+        <div class="goal-progress-fill" style="width:${progress}%;background:${progColor};"></div>
+      </div>
+      <span class="goal-progress-pct">${progress}%</span>
+      ${!g.completed ? `<input type="number" class="goal-progress-input" value="${progress}" min="0" max="100"
+        onchange="updateProgress('${g.id}', this.value)" onblur="updateProgress('${g.id}', this.value)"
+        title="Update progress %" />` : ''}
+    </div>
+    ${(g.description || g.notes) ? `<div class="goal-notes">${escHtml(g.description || g.notes)}</div>` : ''}
+    <div class="goal-meta">
+      ${targetDisplay}
+      ${timeDisplay}
+      ${g.checkIns && g.checkIns.length ? `<span class="goal-meta-item">&#10003; ${g.checkIns.length} check-in${g.checkIns.length !== 1 ? 's' : ''}</span>` : ''}
+      <span class="goal-meta-item">Added ${formatDate(g.createdAt)}</span>
+    </div>
+    ${lastCI ? `
+    <div class="last-checkin">
+      <div class="last-checkin-header">
+        <span>Last check-in</span><span>${formatDate(lastCI.date)}</span>
+      </div>
+      <div class="last-checkin-text">${escHtml(lastCI.text.slice(0, 120))}${lastCI.text.length > 120 ? '...' : ''}</div>
+    </div>` : ''}
+    <div class="goal-footer">
+      <button class="btn btn-secondary" onclick="openCheckinModal('${g.id}')">Check In</button>
+      <button class="btn btn-ghost" onclick="openTimelogModal('${g.id}')">&#9201; Time</button>
+      ${g.checkIns && g.checkIns.length ? `<button class="btn btn-ghost" onclick="openHistoryModal('${g.id}')">History</button>` : ''}
+    </div>
+  </div>`;
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function el(id) { return document.getElementById(id); }
+
+function escHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function capFirst(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  const now = new Date();
+  const diffDays = Math.floor((now - d) / 86400000);
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function formatTime(secs) {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  const pad = n => String(n).padStart(2, '0');
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
+function formatMinutes(mins) {
+  if (!mins) return '0m';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+function sentimentColor(label) {
+  return label === 'positive' ? '#10b981' : label === 'negative' ? '#ef4444' : '#64748b';
+}
+
+function toast(msg, type = '') {
+  const container = el('toast-container');
+  const div = document.createElement('div');
+  div.className = 'toast' + (type ? ' ' + type : '');
+  div.textContent = msg;
+  container.appendChild(div);
+  setTimeout(() => div.remove(), 3100);
+}
+
+// ============================================================
+// KEYBOARD SHORTCUTS
+// ============================================================
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeGoalModal();
+    closeCheckinModal();
+    closeHistoryModal();
+    closeTimelogModal();
+    closeSuggestionModal();
+    closePromptModal();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !el('goal-modal-overlay').classList.contains('hidden')) {
+    saveGoal();
+  }
+});
+
+// Enter key on auth inputs
+document.addEventListener('DOMContentLoaded', () => {
+  ['login-username', 'login-password'].forEach(id => {
+    el(id).addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+  });
+  ['reg-username', 'reg-password', 'reg-confirm'].forEach(id => {
+    el(id).addEventListener('keydown', e => { if (e.key === 'Enter') handleRegister(); });
+  });
+});
+
+// ============================================================
+// PWA SERVICE WORKER
+// ============================================================
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// ============================================================
+// INIT
+// ============================================================
+if (checkAutoLogin()) {
+  enterApp();
+}
+</script>
+</body>
+</html>
